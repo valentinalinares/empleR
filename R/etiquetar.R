@@ -50,6 +50,30 @@ etiquetar <- function(data,
                       vars = NULL,
                       as_factor = TRUE,
                       reemplazar = FALSE) {
+  .validar_etiquetado(data, as_factor, reemplazar)
+  vars <- .seleccionar_etiquetas(data, vars)
+  if (!length(vars)) return(data)
+
+  destinos <- character()
+  for (v in vars) {
+    especificacion <- .especificaciones_etiquetas[[v]]
+    mapa <- .diccionarios_epen[[especificacion$diccionario]]
+    valor <- .etiquetar_columna(data[[v]], mapa, as_factor, v)
+    destino <- if (reemplazar) v else especificacion$destino
+    if (destino %in% destinos) {
+      .validar_alias_etiqueta(data[[destino]], valor, destino, v)
+    }
+    data[[destino]] <- valor
+    destinos <- union(destinos, destino)
+  }
+
+  n_destinos <- length(destinos)
+  accion <- if (reemplazar) "reemplazada(s)" else "agregada(s)"
+  cli::cli_inform(c("v" = "{n_destinos} columna(s) de etiquetas {accion}."))
+  data
+}
+
+.validar_etiquetado <- function(data, as_factor, reemplazar) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} debe ser un data.frame.")
   }
@@ -59,7 +83,9 @@ etiquetar <- function(data,
   if (!is.logical(reemplazar) || length(reemplazar) != 1L || is.na(reemplazar)) {
     cli::cli_abort("{.arg reemplazar} debe ser TRUE o FALSE.")
   }
+}
 
+.seleccionar_etiquetas <- function(data, vars) {
   if (is.null(vars)) {
     vars <- intersect(names(data), names(.especificaciones_etiquetas))
   } else {
@@ -68,7 +94,7 @@ etiquetar <- function(data,
 
   if (length(vars) == 0L) {
     cli::cli_warn("No se encontraron variables con diccionario disponible.")
-    return(data)
+    return(vars)
   }
 
   desconocidas <- setdiff(vars, names(.especificaciones_etiquetas))
@@ -87,48 +113,32 @@ etiquetar <- function(data,
       "i" = "Revisa {.arg vars} o los nombres de las columnas."
     ))
   }
+  vars
+}
 
-  if (length(vars) == 0L) return(data)
+.etiquetar_columna <- function(x, mapa, as_factor, v) {
+  aplicado <- .aplicar_etiqueta(x, mapa, as_factor = as_factor)
 
-  destinos_asignados <- list()
-  n_procesadas <- 0L
-
-  for (v in vars) {
-    especificacion <- .especificaciones_etiquetas[[v]]
-    mapa <- .diccionarios_epen[[especificacion$diccionario]]
-    aplicado <- .aplicar_etiqueta(data[[v]], mapa, as_factor = as_factor)
-
-    if (length(aplicado$desconocidos) > 0L) {
-      codigos <- utils::head(aplicado$desconocidos, 8L)
-      cli::cli_warn(c(
-        "{sum(aplicado$filas_desconocidas)} fila(s) de {.field {v}} tienen codigos sin etiqueta: {.val {codigos}}.",
-        "i" = "Los codigos originales se conservan y sus etiquetas quedan en NA."
-      ))
-    }
-
-    destino <- if (reemplazar) v else especificacion$destino
-    if (!reemplazar && destino %in% names(destinos_asignados)) {
-      anterior <- destinos_asignados[[destino]]
-      iguales <- (is.na(anterior) & is.na(aplicado$valor)) |
-        as.character(anterior) == as.character(aplicado$valor)
-      iguales[is.na(iguales)] <- FALSE
-      if (!all(iguales)) {
-        cli::cli_abort(c(
-          "Las variables seleccionadas no producen la misma {.field {destino}}.",
-          "i" = "Revisa los codigos de {.field {v}} y de sus aliases antes de continuar."
-        ))
-      }
-    }
-
-    data[[destino]] <- aplicado$valor
-    if (!reemplazar) destinos_asignados[[destino]] <- aplicado$valor
-    n_procesadas <- n_procesadas + 1L
+  if (length(aplicado$desconocidos) > 0L) {
+    codigos <- utils::head(aplicado$desconocidos, 8L)
+    cli::cli_warn(c(
+      "{sum(aplicado$filas_desconocidas)} fila(s) de {.field {v}} tienen codigos sin etiqueta: {.val {codigos}}.",
+      "i" = "Los codigos originales se conservan y sus etiquetas quedan en NA."
+    ))
   }
+  aplicado$valor
+}
 
-  n_destinos <- if (reemplazar) n_procesadas else length(destinos_asignados)
-  accion <- if (reemplazar) "reemplazada(s)" else "agregada(s)"
-  cli::cli_inform(c("v" = "{n_destinos} columna(s) de etiquetas {accion}."))
-  data
+.validar_alias_etiqueta <- function(anterior, valor, destino, v) {
+  iguales <- (is.na(anterior) & is.na(valor)) |
+    as.character(anterior) == as.character(valor)
+  iguales[is.na(iguales)] <- FALSE
+  if (!all(iguales)) {
+    cli::cli_abort(c(
+      "Las variables seleccionadas no producen la misma {.field {destino}}.",
+      "i" = "Revisa los codigos de {.field {v}} y de sus aliases antes de continuar."
+    ))
+  }
 }
 
 

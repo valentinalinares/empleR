@@ -140,7 +140,25 @@ indicadores <- function(data,
                         codigo_ocupado = "1",
                         var_indicador = NULL,
                         incluir_inferencia = FALSE) {
+  .validar_consulta(data, indicador, por, incluir_inferencia)
+  var_peso <- .resolver_peso(data, var_peso)
+  data <- .seleccionar_ocupados(data, var_estado, codigo_ocupado)
+  variable <- .variable_indicador(data, indicador, var_indicador)
+  data <- .preparar_medidas(data, indicador, variable, var_peso)
+  .informar_exclusiones(data)
 
+  # Una clave numérica evita que svyby descarte los NA de la agrupación.
+  grupos <- dplyr::ungroup(data)
+  if (!is.null(por)) {
+    grupos <- dplyr::group_by(data, dplyr::across(dplyr::all_of(por)), .drop = TRUE)
+    data$.grupo_empler <- dplyr::group_indices(grupos)
+  }
+  auditoria <- .resumir_auditoria_indicadores(grupos)
+  diseno <- .diseno_indicador(data, incluir_inferencia, var_psu, var_strata)
+  .estimar_indicador(diseno, indicador, por, auditoria, incluir_inferencia)
+}
+
+.validar_consulta <- function(data, indicador, por, incluir_inferencia) {
   indicadores_validos <- c("ingreso_promedio", "horas_promedio", "ingreso_mediano")
 
   if (!indicador %in% indicadores_validos) {
@@ -170,20 +188,9 @@ indicadores <- function(data,
       ))
     }
   }
+}
 
-  # Detectar variables de diseno muestral y exigir una eleccion cuando hay
-  # mas de un factor compatible con periodos distintos.
-  omitir_strata <- length(var_strata) == 1L && is.na(var_strata)
-  if (omitir_strata) var_strata <- NULL
-  if (!omitir_strata) {
-    var_strata <- var_strata %||% .detectar_var(
-      data, c("strata_code", "ESTRATO", "estrato")
-    )
-  }
-  psu_detectada <- is.null(var_psu)
-  var_psu    <- var_psu    %||% .detectar_var(data, c("cluster_id", "CONGLOMERADO", "CONGLOME", "conglome"))
-  var_peso <- .resolver_peso(data, var_peso)
-
+.seleccionar_ocupados <- function(data, var_estado, codigo_ocupado) {
   # Universo: todos los indicadores admitidos se definen para ocupados.
   var_estado <- var_estado %||% .detectar_var(
     data,
@@ -211,7 +218,10 @@ indicadores <- function(data,
       )
     }
   }
+  data
+}
 
+.variable_indicador <- function(data, indicador, var_indicador) {
   # Variable objetivo. Los nombres por defecto corresponden a las definiciones
   # publicadas por el INEI, no solo a la ocupacion principal.
   if (is.null(var_indicador)) {
@@ -237,7 +247,10 @@ indicadores <- function(data,
       "La variable del indicador {.field {var_indicador}} no existe en {.arg data}."
     )
   }
+  var_indicador
+}
 
+.preparar_medidas <- function(data, indicador, var_indicador, var_peso) {
   peso <- .normalizar_numero(data[[var_peso]])
   valor <- .normalizar_numero(data[[var_indicador]])
   data$.peso <- peso$valor
@@ -254,14 +267,10 @@ indicadores <- function(data,
   data$.valor_valido <- !data$.indicador_faltante &
     !data$.indicador_invalido & !data$.fuera_definicion
   data$.usar_indicador <- data$.peso_valido & data$.valor_valido
+  data
+}
 
-  # Una clave numérica evita que svyby descarte los NA de la agrupación.
-  grupos <- dplyr::ungroup(data)
-  if (!is.null(por)) {
-    grupos <- dplyr::group_by(data, dplyr::across(dplyr::all_of(por)), .drop = TRUE)
-    data$.grupo_empler <- dplyr::group_indices(grupos)
-  }
-  auditoria <- .resumir_auditoria_indicadores(grupos)
+.informar_exclusiones <- function(data) {
   if (!any(data$.usar_indicador)) {
     cli::cli_abort("No quedaron observaciones validas para calcular el indicador.")
   }
@@ -278,25 +287,85 @@ indicadores <- function(data,
       "{n_valor_excluido} filas con peso valido no participan por el valor del indicador."
     )
   }
+}
 
+.diseno_indicador <- function(data, incluir_inferencia, var_psu, var_strata) {
   # Solo los pesos validos entran al diseno. El indicador se estima como un
   # dominio para conservar la estructura muestral de las demas filas ocupadas.
   data_diseno <- data[data$.peso_valido, , drop = FALSE]
+  if (incluir_inferencia) {
+    diseno <- .diseno_inferencia(data_diseno, var_psu, var_strata)
+  } else {
+    diseno <- survey::svydesign(ids = ~1, weights = ~.peso, data = data_diseno)
+  }
+  diseno[data_diseno$.usar_indicador, ]
+}
 
-  # La estimacion puntual no depende de reconstruir UPM o estratos. La
-  # inferencia, cuando se solicita, exige identificadores completos.
+.diseno_inferencia <- function(data_diseno, var_psu, var_strata) {
+  omitir_strata <- length(var_strata) == 1L && is.na(var_strata)
+  if (omitir_strata) var_strata <- NULL
+  if (!omitir_strata) {
+    var_strata <- var_strata %||% .detectar_var(
+      data_diseno, c("strata_code", "ESTRATO", "estrato")
+    )
+  }
+  psu_detectada <- is.null(var_psu)
+  var_psu <- var_psu %||% .detectar_var(
+    data_diseno, c("cluster_id", "CONGLOMERADO", "CONGLOME", "conglome")
+  )
+  .validar_identificadores(data_diseno, var_psu, var_strata)
+  # UPM compuesta: muestra + region + conglomerado. Solo se forma cuando la
+  # UPM fue detectada automaticamente; una eleccion explicita se respeta.
+  if (psu_detectada) {
+    data_diseno <- .upm_compuesta(data_diseno, var_psu)
+    var_psu <- ".upm"
+  }
+  .validar_upm(data_diseno, var_psu, var_strata)
+
+  if (!is.null(var_strata)) {
+    cli::cli_inform(
+      c("i" = paste0(
+        "Inferencia experimental: estrato {.field {var_strata}} y UPM ",
+        "{.field {var_psu}}; ver {.code ?indicadores}."
+      )),
+      .frequency = "once", .frequency_id = "empleR_inferencia_experimental"
+    )
+    survey::svydesign(
+      ids     = stats::reformulate(var_psu),
+      strata  = stats::reformulate(var_strata),
+      weights = ~.peso,
+      data    = data_diseno,
+      nest    = TRUE
+    )
+  } else {
+    cli::cli_inform(
+      c("i" = paste0(
+        "Inferencia experimental sin estrato explicito y UPM ",
+        "{.field {var_psu}}; ver {.code ?indicadores}."
+      )),
+      .frequency = "once", .frequency_id = "empleR_inferencia_sin_estrato"
+    )
+    survey::svydesign(
+      ids = stats::reformulate(var_psu),
+      weights = ~.peso,
+      data = data_diseno
+    )
+  }
+}
+
+.validar_identificadores <- function(data_diseno, var_psu, var_strata) {
   .es_util <- function(v, data) {
     if (is.null(v) || !v %in% names(data)) return(FALSE)
     x <- data[[v]]
     !any(is.na(x) | trimws(as.character(x)) == "")
   }
-  if (incluir_inferencia && !.es_util(var_psu, data_diseno)) {
+  if (!.es_util(var_psu, data_diseno)) {
     cli::cli_abort(c(
       "No se puede calcular la inferencia con una UPM ausente o incompleta.",
       "i" = "Revisa {.arg var_psu} y los identificadores de la base."
     ))
   }
-  if (incluir_inferencia && !is.null(var_strata) &&
+  if (!is.null(var_strata) &&
         !.es_util(var_strata, data_diseno)) {
     cli::cli_abort(c(
       "No se puede calcular la inferencia con estratos incompletos.",
@@ -307,22 +376,16 @@ indicadores <- function(data,
       )
     ))
   }
+}
 
-  # UPM compuesta: muestra + region + conglomerado. Solo se forma cuando la
-  # UPM fue detectada automaticamente; una eleccion explicita se respeta.
-  if (incluir_inferencia && psu_detectada) {
-    data_diseno <- .upm_compuesta(data_diseno, var_psu)
-    var_psu <- ".upm"
-  }
-
-  if (incluir_inferencia &&
-        length(unique(data_diseno[[var_psu]])) < 2L) {
+.validar_upm <- function(data_diseno, var_psu, var_strata) {
+  if (length(unique(data_diseno[[var_psu]])) < 2L) {
     cli::cli_abort(
       "La inferencia requiere por lo menos dos UPM distintas."
     )
   }
 
-  if (incluir_inferencia && !is.null(var_strata)) {
+  if (!is.null(var_strata)) {
     pares <- unique(data_diseno[, c(var_strata, var_psu), drop = FALSE])
     n_upm_por_estrato <- table(pares[[var_strata]])
     n_estratos_solitarios <- sum(n_upm_por_estrato == 1L)
@@ -336,45 +399,9 @@ indicadores <- function(data,
       ))
     }
   }
+}
 
-  # Construir el diseno para el estimador puntual o, si se solicita, para la
-  # aproximacion inferencial.
-  if (incluir_inferencia && !is.null(var_strata)) {
-    cli::cli_inform(
-      c("i" = paste0(
-        "Inferencia experimental: estrato {.field {var_strata}} y UPM ",
-        "{.field {var_psu}}; ver {.code ?indicadores}."
-      )),
-      .frequency = "once", .frequency_id = "empleR_inferencia_experimental"
-    )
-    diseno <- survey::svydesign(
-      ids     = stats::reformulate(var_psu),
-      strata  = stats::reformulate(var_strata),
-      weights = ~.peso,
-      data    = data_diseno,
-      nest    = TRUE
-    )
-  } else if (incluir_inferencia) {
-    cli::cli_inform(
-      c("i" = paste0(
-        "Inferencia experimental sin estrato explicito y UPM ",
-        "{.field {var_psu}}; ver {.code ?indicadores}."
-      )),
-      .frequency = "once", .frequency_id = "empleR_inferencia_sin_estrato"
-    )
-    diseno <- survey::svydesign(
-      ids = stats::reformulate(var_psu),
-      weights = ~.peso,
-      data = data_diseno
-    )
-  } else {
-    diseno <- survey::svydesign(
-      ids     = ~1,
-      weights = ~.peso,
-      data    = data_diseno
-    )
-  }
-  diseno <- diseno[data_diseno$.usar_indicador, ]
+.estimar_indicador <- function(diseno, indicador, por, auditoria, incluir_inferencia) {
   formula_var <- ~.valor
 
   # Calcular y devolver la estimacion; el error solo se agrega bajo solicitud.
@@ -514,19 +541,10 @@ resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
 
 #' @noRd
 .resolver_peso <- function(data, var_peso, opcional = FALSE) {
-  candidatos_peso <- intersect(
-    c("weight", "FAC300_ANUAL", "FAC_T300", "FACTOR07", "FACTOR", "fexp"),
-    names(data)
-  )
-  if (is.null(var_peso) && length(candidatos_peso) > 1L) {
-    cli::cli_abort(c(
-      "Se encontraron varios factores de expansion.",
-      "x" = "Candidatos: {.field {candidatos_peso}}.",
-      "i" = "Elige el que corresponde al periodo con {.arg var_peso}."
-    ))
+  if (is.null(var_peso)) {
+    var_peso <- .detectar_peso(data)
+    if (opcional && is.null(var_peso)) return(NULL)
   }
-  if (is.null(var_peso) && opcional && !length(candidatos_peso)) return(NULL)
-  var_peso <- var_peso %||% candidatos_peso[1]
   if (!is.character(var_peso) || length(var_peso) != 1L || is.na(var_peso)) {
     cli::cli_abort(c(
       "No se encontro variable de factor de expansion (peso).",
@@ -537,6 +555,21 @@ resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
     cli::cli_abort("La variable de peso {.field {var_peso}} no existe en {.arg data}.")
   }
   var_peso
+}
+
+.detectar_peso <- function(data) {
+  candidatos_peso <- intersect(
+    c("weight", "FAC300_ANUAL", "FAC_T300", "FACTOR07", "FACTOR", "fexp"),
+    names(data)
+  )
+  if (length(candidatos_peso) > 1L) {
+    cli::cli_abort(c(
+      "Se encontraron varios factores de expansion.",
+      "x" = "Candidatos: {.field {candidatos_peso}}.",
+      "i" = "Elige el que corresponde al periodo con {.arg var_peso}."
+    ))
+  }
+  if (length(candidatos_peso)) candidatos_peso[[1L]] else NULL
 }
 
 #' @noRd
