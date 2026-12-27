@@ -3,12 +3,12 @@
 \docType{data}
 \name{indicadores_epen}
 \alias{indicadores_epen}
-\title{Indicadores nacionales precalculados del mercado laboral (EPEN/ENAHO)}
+\title{Indicadores precalculados del mercado laboral (EPEN/ENAHO)}
 \format{
 Un \code{data.frame} con columnas principales:
 \describe{
 \item{source}{Fuente: EPEN o ENAHO.}
-\item{survey_variant}{Variante de la encuesta.}
+\item{survey_variant}{Serie anual nacional o trimestre móvil de Lima Metropolitana.}
 \item{year}{Año de referencia.}
 \item{period_label}{Etiqueta del periodo.}
 \item{activity_rate_pet}{Tasa de actividad sobre la PET (0-1).}

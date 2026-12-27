@@ -19,15 +19,17 @@
 #'     todas las ocupaciones.
 #'   - `"ingreso_mediano"`: mediana del mismo ingreso mensual.
 #' @param por Variable(s) de agrupación: `"sex"`, `"region_code"`,
-#'   `"education_code"`, `"institutional_sector_code"`, etc. `NULL` = nacional.
+#'   `"education_code"`, `"institutional_sector_code"`, etc. Con `NULL` resume la base recibida.
+#'   Una clave ausente forma un grupo con etiqueta `NA`. Si un grupo no tiene
+#'   casos válidos, se conservan sus conteos y su estimación queda en `NA`.
 #' @param var_strata Nombre de la variable de estrato. Detecta automáticamente
 #'   `strata_code` (datos procesados) o `ESTRATO` (datos crudos INEI).
 #' @param var_psu Nombre de la unidad primaria de muestreo (UPM). Detecta automáticamente
 #'   `cluster_id` (datos procesados) o `CONGLOMERADO`/`CONGLOME` (datos crudos
-#'   INEI). Si se detecta y la base trae también la muestra (`sample_id` o
-#'   `MUESTRA`) y la región (`region_code` o `CCDD`), la UPM se forma con las
-#'   tres: los números de conglomerado se repiten entre departamentos y
-#'   muestras, así que el conglomerado solo no identifica una UPM.
+#'   INEI). La detección automática exige que la muestra (`sample_id` o
+#'   `MUESTRA`) y la región (`region_code`, `CCDD` o `REGION`) estén completas. Se combinan las
+#'   tres columnas porque los números de conglomerado se repiten entre departamentos y
+#'   muestras. Si ya tienes una clave completa, indícala en `var_psu`.
 #' @param var_peso Nombre del factor de expansión. Si existe un solo candidato,
 #'   lo detecta automáticamente. Si encuentra más de uno (por ejemplo,
 #'   `FAC_T300` y `FAC300_ANUAL`), exige elegirlo de forma explícita.
@@ -104,7 +106,7 @@
 #'
 #' @seealso [resumen_nacional()] para indicadores precalculados (incluyendo
 #'   tasas de desempleo y actividad). [indicadores_epen] para el conjunto de datos
-#'   interno con indicadores nacionales precalculados.
+#'   interno con indicadores precalculados.
 #'
 #' @export
 #'
@@ -180,28 +182,7 @@ indicadores <- function(data,
   }
   psu_detectada <- is.null(var_psu)
   var_psu    <- var_psu    %||% .detectar_var(data, c("cluster_id", "CONGLOMERADO", "CONGLOME", "conglome"))
-  candidatos_peso <- intersect(
-    c("weight", "FAC300_ANUAL", "FAC_T300", "FACTOR07", "FACTOR", "fexp"),
-    names(data)
-  )
-  if (is.null(var_peso) && length(candidatos_peso) > 1L) {
-    cli::cli_abort(c(
-      "Se encontraron varios factores de expansion.",
-      "x" = "Candidatos: {.field {candidatos_peso}}.",
-      "i" = "Elige el que corresponde al periodo con {.arg var_peso}."
-    ))
-  }
-  var_peso <- var_peso %||% candidatos_peso[1]
-
-  if (is.null(var_peso) || length(var_peso) == 0L || is.na(var_peso)) {
-    cli::cli_abort(c(
-      "No se encontro variable de factor de expansion (peso).",
-      "i" = "Especificala con {.arg var_peso}."
-    ))
-  }
-  if (!var_peso %in% names(data)) {
-    cli::cli_abort("La variable de peso {.field {var_peso}} no existe en {.arg data}.")
-  }
+  var_peso <- .resolver_peso(data, var_peso)
 
   # Universo: todos los indicadores admitidos se definen para ocupados.
   var_estado <- var_estado %||% .detectar_var(
@@ -274,7 +255,13 @@ indicadores <- function(data,
     !data$.indicador_invalido & !data$.fuera_definicion
   data$.usar_indicador <- data$.peso_valido & data$.valor_valido
 
-  auditoria <- .resumir_auditoria_indicadores(data, por)
+  # Una clave numérica evita que svyby descarte los NA de la agrupación.
+  grupos <- dplyr::ungroup(data)
+  if (!is.null(por)) {
+    grupos <- dplyr::group_by(data, dplyr::across(dplyr::all_of(por)), .drop = TRUE)
+    data$.grupo_empler <- dplyr::group_indices(grupos)
+  }
+  auditoria <- .resumir_auditoria_indicadores(grupos)
   if (!any(data$.usar_indicador)) {
     cli::cli_abort("No quedaron observaciones validas para calcular el indicador.")
   }
@@ -325,7 +312,7 @@ indicadores <- function(data,
   # UPM fue detectada automaticamente; una eleccion explicita se respeta.
   if (incluir_inferencia && psu_detectada) {
     data_diseno <- .upm_compuesta(data_diseno, var_psu)
-    if (".upm" %in% names(data_diseno)) var_psu <- ".upm"
+    var_psu <- ".upm"
   }
 
   if (incluir_inferencia &&
@@ -408,7 +395,7 @@ indicadores <- function(data,
       resultado$error_std <- as.numeric(survey::SE(res))
     }
   } else {
-    formula_por <- stats::reformulate(por)
+    formula_por <- ~.grupo_empler
     if (indicador == "ingreso_mediano") {
       res <- survey::svyby(formula_var, by = formula_por, design = diseno,
                            FUN = survey::svyquantile, quantiles = 0.5,
@@ -417,22 +404,17 @@ indicadores <- function(data,
       res <- survey::svyby(formula_var, by = formula_por, design = diseno,
                            FUN = survey::svymean, na.rm = TRUE)
     }
-    # Extraer estimado y SE directamente con coef()/SE()
-    # (mas robusto que buscar columnas por nombre en el data.frame)
-    res_df          <- as.data.frame(res)
-    resultado       <- res_df[, c(por), drop = FALSE]
+    # La auditoría conserva incluso los grupos sin pesos o valores válidos.
+    pos <- match(seq_len(nrow(auditoria)), res$.grupo_empler)
+    resultado <- as.data.frame(auditoria[por])
     resultado$indicador <- indicador
-    resultado$estimado  <- as.numeric(stats::coef(res))
+    resultado$estimado <- as.numeric(stats::coef(res))[pos]
     if (incluir_inferencia) {
-      resultado$error_std <- as.numeric(survey::SE(res))
+      resultado$error_std <- as.numeric(survey::SE(res))[pos]
     }
+    auditoria <- auditoria[setdiff(names(auditoria), por)]
   }
-
-  if (is.null(por)) {
-    resultado <- dplyr::bind_cols(resultado, auditoria)
-  } else {
-    resultado <- dplyr::left_join(resultado, auditoria, by = por)
-  }
+  resultado <- dplyr::bind_cols(resultado, auditoria)
   attr(resultado, "inferencia") <- if (incluir_inferencia) {
     "experimental"
   } else {
@@ -442,27 +424,31 @@ indicadores <- function(data,
 }
 
 
-#' Consultar indicadores nacionales precalculados (EPEN/ENAHO)
+#' Consultar indicadores precalculados (EPEN/ENAHO)
 #'
-#' Devuelve indicadores del mercado laboral a nivel nacional ya calculados
-#' para todos los periodos disponibles. Incluye tasas de desempleo, actividad
+#' Por defecto devuelve las series anuales nacionales. Para consultar los
+#' trimestres móviles de Lima Metropolitana, usa `variante = "lima_movil"`.
+#' Incluye tasas de desempleo, actividad
 #' y empleo. Las tasas de actividad y empleo usan como denominador la población
 #' en edad de trabajar (PET); la de desempleo usa la población económicamente
 #' activa (PEA), formada por ocupados y desocupados.
 #'
 #' @param fuente `"EPEN"`, `"ENAHO"` o `"todas"` (por defecto).
 #' @param year Filtrar por año. `NULL` devuelve todos los años.
-#' @param variante Filtrar por variante. `NULL` devuelve todas las variantes.
+#' @param variante Con `NULL` devuelve las series nacionales de EPEN
+#'   (`"departamentos_anual"`) y ENAHO (`"anual"`) según la fuente elegida.
+#'   Usa `"lima_movil"` para Lima Metropolitana (EPEN).
 #'
 #' @return Un `data.frame` con columnas:
-#'   `source`, `survey_variant`, `year`, `period_label`,
+#'   `source`, `survey_variant`, `ambito`, `year`, `period_label`,
 #'   `activity_rate_pet`, `employment_rate_pet`, `unemployment_rate_pea`,
 #'   `income_monthly_weighted_mean`, `hours_week_weighted_mean`, y más.
 #'
 #' @export
 #'
 #' @examples
-#' # Ver indicadores EPEN
+#' # Comparar las consultas por ámbito
+#' resumen_nacional("EPEN", year = 2024, variante = "lima_movil")
 #' resumen_nacional(fuente = "EPEN")
 #'
 #' # Tasa de desempleo EPEN departamentos por año
@@ -470,6 +456,11 @@ indicadores <- function(data,
 #'   subset(select = c(year, unemployment_rate_pea, activity_rate_pet))
 resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
   datos <- indicadores_epen
+  datos$ambito <- ifelse(datos$survey_variant == "lima_movil",
+                         "Lima Metropolitana", "Nacional")
+  if (is.null(variante)) {
+    datos <- datos[datos$survey_variant %in% c("anual", "departamentos_anual"), ]
+  }
 
   if (fuente != "todas") {
     datos <- datos[toupper(datos$source) == toupper(fuente), ]
@@ -497,8 +488,19 @@ resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
 #' @noRd
 .upm_compuesta <- function(data, var_psu) {
   var_muestra <- .detectar_var(data, c("sample_id", "MUESTRA"))
-  var_region  <- .detectar_var(data, c("region_code", "CCDD"))
-  if (is.null(var_muestra) || is.null(var_region)) return(data)
+  var_region  <- .detectar_var(data, c("region_code", "CCDD", "REGION"))
+  if (is.null(var_muestra) || is.null(var_region)) {
+    cli::cli_abort(c(
+      "La UPM automatica requiere muestra, region y conglomerado.",
+      "i" = "Si ya tienes una UPM completa, indica su columna con {.arg var_psu}."
+    ))
+  }
+  for (campo in c(var_muestra, var_region, var_psu)) {
+    valores <- trimws(as.character(data[[campo]]))
+    if (any(is.na(valores) | valores == "")) {
+      cli::cli_abort("UPM incompleta: faltan valores en {.field {campo}}.")
+    }
+  }
   data$.upm <- paste(data[[var_muestra]], data[[var_region]], data[[var_psu]], sep = "|")
   data
 }
@@ -508,6 +510,33 @@ resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
   encontrada <- intersect(candidatos, names(data))
   if (length(encontrada) == 0) return(NULL)
   encontrada[1]
+}
+
+#' @noRd
+.resolver_peso <- function(data, var_peso, opcional = FALSE) {
+  candidatos_peso <- intersect(
+    c("weight", "FAC300_ANUAL", "FAC_T300", "FACTOR07", "FACTOR", "fexp"),
+    names(data)
+  )
+  if (is.null(var_peso) && length(candidatos_peso) > 1L) {
+    cli::cli_abort(c(
+      "Se encontraron varios factores de expansion.",
+      "x" = "Candidatos: {.field {candidatos_peso}}.",
+      "i" = "Elige el que corresponde al periodo con {.arg var_peso}."
+    ))
+  }
+  if (is.null(var_peso) && opcional && !length(candidatos_peso)) return(NULL)
+  var_peso <- var_peso %||% candidatos_peso[1]
+  if (!is.character(var_peso) || length(var_peso) != 1L || is.na(var_peso)) {
+    cli::cli_abort(c(
+      "No se encontro variable de factor de expansion (peso).",
+      "i" = "Especificala con {.arg var_peso}."
+    ))
+  }
+  if (!var_peso %in% names(data)) {
+    cli::cli_abort("La variable de peso {.field {var_peso}} no existe en {.arg data}.")
+  }
+  var_peso
 }
 
 #' @noRd
@@ -521,28 +550,20 @@ resumen_nacional <- function(fuente = "todas", year = NULL, variante = NULL) {
 }
 
 #' @noRd
-.resumir_auditoria_indicadores <- function(data, por = NULL) {
-  resumir <- function(x) {
-    dplyr::summarise(
-      x,
-      n_universo = dplyr::n(),
-      n_estimacion = sum(.data$.usar_indicador),
-      n_sin_peso = sum(.data$.peso_faltante),
-      n_peso_invalido = sum(.data$.peso_invalido),
-      n_sin_indicador = sum(.data$.indicador_faltante),
-      n_indicador_invalido = sum(.data$.indicador_invalido),
-      n_fuera_definicion = sum(.data$.fuera_definicion),
-      poblacion_representada = sum(
-        ifelse(.data$.usar_indicador, .data$.peso, 0),
-        na.rm = TRUE
-      )
+.resumir_auditoria_indicadores <- function(x) {
+  dplyr::summarise(
+    x,
+    .groups = "drop",
+    n_universo = dplyr::n(),
+    n_estimacion = sum(.data$.usar_indicador),
+    n_sin_peso = sum(.data$.peso_faltante),
+    n_peso_invalido = sum(.data$.peso_invalido),
+    n_sin_indicador = sum(.data$.indicador_faltante),
+    n_indicador_invalido = sum(.data$.indicador_invalido),
+    n_fuera_definicion = sum(.data$.fuera_definicion),
+    poblacion_representada = sum(
+      ifelse(.data$.usar_indicador, .data$.peso, 0),
+      na.rm = TRUE
     )
-  }
-  if (is.null(por)) {
-    return(resumir(data))
-  }
-  data |>
-    dplyr::group_by(dplyr::across(dplyr::all_of(por))) |>
-    resumir() |>
-    dplyr::ungroup()
+  )
 }

@@ -73,6 +73,15 @@ representada por las observaciones que entraron al cálculo. Si usas `por`,
 conserva además las columnas que identifican cada grupo. `error_std` aparece
 solo cuando usas `incluir_inferencia = TRUE`.
 
+Si falta una clave de agrupación, la fila aparece bajo `NA`. Un grupo sin
+casos válidos conserva su conteo, con `n_estimacion = 0` y `estimado = NA`.
+Si no queda ningún caso válido en toda la consulta, la función se detiene.
+
+Para calcular errores estándar, la identificación automática requiere
+muestra, región y conglomerado completos. Si tu base ya tiene una clave
+única de UPM verificada, indica su nombre en `var_psu`. No uses un número
+de conglomerado que pueda repetirse entre regiones o muestras.
+
 ```{r indicadores}
 ingreso_sexo <- indicadores(
   muestra_epen_2024,
@@ -143,8 +152,10 @@ inactivos, además de ingresos y horas.
 
 ### Qué recibe y qué devuelve
 
-Puedes filtrar por fuente, año y variante. La función devuelve las filas del
-conjunto de datos interno `indicadores_epen` que cumplen esos criterios.
+Sin especificar la variante, obtienes las series anuales nacionales.
+Para consultar los trimestres móviles de Lima Metropolitana, usa
+`resumen_nacional("EPEN", variante = "lima_movil")`. Revisa las columnas
+`ambito` y `period_label` antes de comparar dos resultados.
 
 ```{r resumen}
 tasas_2024 <- resumen_nacional(
@@ -203,6 +214,9 @@ indicador dentro del mapa.
 5. Construye un objeto `ggplot` o `leaflet`.
 
 ### Ejemplo de aplicación
+
+Fuera del código 15, `division_lima` queda en `NA` porque no corresponde.
+Conserva esas filas para que el mapa incluya los 25 ámbitos.
 
 ```{r mapa}
 ingreso_dep <- indicadores(
