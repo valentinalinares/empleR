@@ -94,6 +94,9 @@ muestra_epen_2024 |>
   indicadores("ingreso_promedio", por = "ia_tipo")
 ```
 
+La fila `NA` reúne los casos sin tipo predominante. En esta muestra son
+empates y conservan su puntaje de exposición.
+
 ## La ruptura de clasificadores EPE/EPEN
 
 Las tablas del INEI permiten buscar correspondencias entre los dos

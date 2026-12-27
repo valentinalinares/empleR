@@ -31,8 +31,7 @@ test_that("la UPM combina muestra, region y conglomerado", {
   # El mismo numero de conglomerado en otra region o muestra es otra UPM
   expect_equal(length(unique(r$.upm)), 3L)
 
-  sin_muestra <- .upm_compuesta(datos[, c("region_code", "cluster_id")], "cluster_id")
-  expect_false(".upm" %in% names(sin_muestra))
+  expect_error(.upm_compuesta(datos[, c("region_code", "cluster_id")], "cluster_id"), "UPM")
 })
 
 test_that("indicadores() usa estrato y UPM compuesta con la muestra", {
@@ -89,6 +88,7 @@ test_that("la inferencia exige una UPM", {
 
 test_that("la inferencia valida sus argumentos y el numero de UPM", {
   datos <- data.frame(
+    sample_id = 1, region_code = "15",
     cluster_id = c("001", "002"),
     weight = c(1, 2),
     labor_income_work_weighted = c(100, 200)

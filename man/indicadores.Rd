@@ -30,17 +30,19 @@ todas las ocupaciones.
 }}
 
 \item{por}{Variable(s) de agrupación: \code{"sex"}, \code{"region_code"},
-\code{"education_code"}, \code{"institutional_sector_code"}, etc. \code{NULL} = nacional.}
+\code{"education_code"}, \code{"institutional_sector_code"}, etc. Con \code{NULL} resume la base recibida.
+Una clave ausente forma un grupo con etiqueta \code{NA}. Si un grupo no tiene
+casos válidos, se conservan sus conteos y su estimación queda en \code{NA}.}
 
 \item{var_strata}{Nombre de la variable de estrato. Detecta automáticamente
 \code{strata_code} (datos procesados) o \code{ESTRATO} (datos crudos INEI).}
 
 \item{var_psu}{Nombre de la unidad primaria de muestreo (UPM). Detecta automáticamente
 \code{cluster_id} (datos procesados) o \code{CONGLOMERADO}/\code{CONGLOME} (datos crudos
-INEI). Si se detecta y la base trae también la muestra (\code{sample_id} o
-\code{MUESTRA}) y la región (\code{region_code} o \code{CCDD}), la UPM se forma con las
-tres: los números de conglomerado se repiten entre departamentos y
-muestras, así que el conglomerado solo no identifica una UPM.}
+INEI). La detección automática exige que la muestra (\code{sample_id} o
+\code{MUESTRA}) y la región (\code{region_code}, \code{CCDD} o \code{REGION}) estén completas. Se combinan las
+tres columnas porque los números de conglomerado se repiten entre departamentos y
+muestras. Si ya tienes una clave completa, indícala en \code{var_psu}.}
 
 \item{var_peso}{Nombre del factor de expansión. Si existe un solo candidato,
 lo detecta automáticamente. Si encuentra más de uno (por ejemplo,
@@ -160,5 +162,5 @@ INEI. Perú: Indicadores del Mercado Laboral a nivel departamental, 2022-2024.
 \seealso{
 \code{\link[=resumen_nacional]{resumen_nacional()}} para indicadores precalculados (incluyendo
 tasas de desempleo y actividad). \link{indicadores_epen} para el conjunto de datos
-interno con indicadores nacionales precalculados.
+interno con indicadores precalculados.
 }

@@ -135,6 +135,14 @@ Clasifica las filas según su estado y resume tanto el número de observaciones
 como la población representada por sus pesos. Así permite distinguir un
 problema pequeño en la muestra de uno importante en términos poblacionales.
 
+Si hay varios factores de expansión, especifica `var_peso` según el periodo
+de la encuesta. Por ejemplo, para la EPEN anual usa `"FAC300_ANUAL"` y para
+Lima en octubre a diciembre de 2024, `"fa_ond24"`. Comprueba el nombre
+en el diccionario de cada entrega. Los pesos ausentes, no finitos o
+no positivos no suman población. Las personas siguen en `n`, incluso si falta
+su clave de agrupación. Revisa `n_sin_peso` y `n_peso_invalido`. Sin pesos
+válidos en el grupo, su porcentaje poblacional queda en `NA`.
+
 ```{r cobertura}
 cobertura(con_ia)
 ```

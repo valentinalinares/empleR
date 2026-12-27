@@ -1,5 +1,16 @@
 # empleR 0.1.0
 
+## Cambios en los resultados
+
+* `resumen_nacional()` devuelve por defecto solo las series nacionales.
+  Para recuperar los trimestres de Lima Metropolitana, usa
+  `resumen_nacional("EPEN", variante = "lima_movil")`. La columna `ambito`
+  distingue las dos coberturas.
+* `indicadores()` conserva las claves ausentes y los grupos sin casos
+  estimables. La inferencia automática exige una UPM completa.
+* `cobertura()` conserva las agrupaciones con valores ausentes y distingue
+  pesos faltantes e inválidos. Si detecta varios factores, pide elegir uno.
+
 ## Documentación
 
 * Se revisó la redacción del README, el manual y las ayudas para explicar con

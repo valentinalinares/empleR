@@ -58,6 +58,12 @@ datos <- muestra_epen_2024 |>
 indicadores(datos, indicador = "ingreso_promedio", por = "ia_tipo")
 ```
 
+En este ejemplo, las 142 personas cuyas ocupaciones tienen un empate
+conservan su puntaje. Aparecen en la fila `NA` porque no hay un tipo de
+impacto predominante. La suma de `n_universo` da 2.000. De ellas, 1.872
+entran al cálculo del ingreso: 80 no tienen un peso válido y otras 48 no
+tienen un ingreso válido para este indicador.
+
 ### ¿Qué produce `mapa()`?
 
 ![Ejemplo de mapa departamental creado con empleR](man/figures/README-mapa.png)
@@ -106,7 +112,7 @@ cifras oficiales deben citarse por separado como productos del INEI.
 | `ia_exposicion()` | Añade a cada ocupación su puntaje de exposición a IA. |
 | `cobertura()` | Muestra cuántas observaciones, y cuánta población ponderada, tienen código, homologación y puntaje. |
 | `indicadores()` | Calcula ingreso y horas ponderados para la población ocupada y muestra los casos usados o excluidos. La inferencia es experimental y solo se calcula si se solicita. |
-| `resumen_nacional()` | Consulta indicadores nacionales precalculados y documentados. |
+| `resumen_nacional()` | Consulta series anuales nacionales o, con `variante = "lima_movil"`, trimestres de Lima Metropolitana. |
 | `mapa()` | Muestra indicadores agregados para los 25 ámbitos departamentales oficiales de la EPEN. Distingue Lima Metropolitana y Callao de Región Lima. |
 
 ## Contexto y trabajo relacionado
@@ -133,8 +139,9 @@ las ocupaciones con un índice peruano de exposición a IA.
   demás variables crudas permanecen intactas hasta contar con un diccionario
   verificado.
 - `indicadores()` usa el ingreso total proveniente del trabajo y las horas de
-  todas las ocupaciones. Sus estimaciones puntuales se contrastaron con los
-  microdatos y las cifras oficiales de 2022 a 2025. Los errores estándar se
+  todas las ocupaciones. Para 2022 a 2025, el ingreso medio coincide con el
+  publicado por el INEI al redondeo oficial. La mediana y las horas se
+  contrastaron con cálculos independientes sobre los microdatos. Los errores estándar se
   solicitan con `incluir_inferencia = TRUE` y siguen siendo experimentales.
   El [manual de indicadores](https://valentinalinares.github.io/empleR/articles/manual-indicadores-mapas.html)
   explica cómo se contrastaron con resultados publicados por el INEI y qué

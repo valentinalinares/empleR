@@ -188,7 +188,7 @@
 "url_catalog_epen"
 
 
-#' Indicadores nacionales precalculados del mercado laboral (EPEN/ENAHO)
+#' Indicadores precalculados del mercado laboral (EPEN/ENAHO)
 #'
 #' Tasas e indicadores laborales calculados en el proyecto a partir de las
 #' bases completas del INEI. La actividad y el empleo se expresan sobre la
@@ -198,7 +198,7 @@
 #' @format Un `data.frame` con columnas principales:
 #'   \describe{
 #'     \item{source}{Fuente: EPEN o ENAHO.}
-#'     \item{survey_variant}{Variante de la encuesta.}
+#'     \item{survey_variant}{Serie anual nacional o trimestre móvil de Lima Metropolitana.}
 #'     \item{year}{Año de referencia.}
 #'     \item{period_label}{Etiqueta del periodo.}
 #'     \item{activity_rate_pet}{Tasa de actividad sobre la PET (0-1).}

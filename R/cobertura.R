@@ -9,7 +9,8 @@
 #' @param por Variables de agrupación. Por defecto, la encuesta (`source`, o
 #'   la derivada de `clasificador`: CO-95 = EPE, CNO 2015 = EPEN) y el año.
 #' @param var_peso Factor de expansión. Si es `NULL` se detecta (`weight`,
-#'   `FAC300_ANUAL`, `FACTOR07`, `FACTOR`, `fexp`); si no existe, solo se
+#'   `FAC300_ANUAL`, `FAC_T300`, `FACTOR07`, `FACTOR`, `fexp`). Si hay varios,
+#'   elige el que corresponde al periodo. Sin factor solo se
 #'   reportan observaciones. En la EPE (`fa_def19`, `fa_def21`) el factor
 #'   depende del periodo y hay que indicarlo.
 #'
@@ -24,7 +25,10 @@
 #'       `formato_invalido`. En los demás casos, `NA`.}
 #'     \item{n, pct_n}{Observaciones y porcentaje dentro del grupo.}
 #'     \item{poblacion, pct_poblacion}{Población expandida y porcentaje dentro
-#'       del grupo (`NA` si no hay factor de expansión).}
+#'       del grupo. El porcentaje queda en `NA` sin un denominador positivo.}
+#'     \item{n_sin_peso, n_peso_invalido}{Filas con peso ausente o no válido.
+#'       Solo suman población los pesos positivos y finitos. Sin columna de
+#'       peso, los dos conteos y la población quedan en `NA`.}
 #'   }
 #'
 #' @export
@@ -51,12 +55,20 @@ cobertura <- function(data, por = NULL, var_peso = NULL) {
     cli::cli_abort("Variables de agrupacion inexistentes: {.val {faltantes}}.")
   }
 
-  var_peso <- var_peso %||% .detectar_var(data, c("weight", "FAC300_ANUAL", "FACTOR07", "FACTOR", "fexp"))
-  peso <- if (is.null(var_peso)) rep(NA_real_, nrow(data)) else as.numeric(data[[var_peso]])
+  var_peso <- .resolver_peso(data, var_peso, opcional = TRUE)
   if (is.null(var_peso)) {
     cli::cli_inform(c("i" = "Sin factor de expansion: solo se reportan observaciones."))
-  } else if (anyNA(peso)) {
-    cli::cli_warn("{sum(is.na(peso))} fila(s) con {.field {var_peso}} NA no suman poblacion.")
+    peso <- rep(NA_real_, nrow(data))
+    falta <- invalido <- rep(NA, nrow(data))
+  } else {
+    numeros <- .normalizar_numero(data[[var_peso]])
+    falta <- numeros$falta
+    invalido <- numeros$invalido | (!falta & numeros$valor <= 0)
+    peso <- numeros$valor
+    peso[invalido] <- NA_real_
+    if (anyNA(peso)) {
+      cli::cli_warn("{sum(is.na(peso))} fila(s) con peso ausente o invalido no suman poblacion.")
+    }
   }
 
   detalle <- rep(NA_character_, nrow(data))
@@ -70,10 +82,16 @@ cobertura <- function(data, por = NULL, var_peso = NULL) {
     estado  = data$ia_cobertura,
     detalle = detalle,
     .peso   = peso,
+    .falta = falta,
+    .invalido = invalido,
     stringsAsFactors = FALSE,
     check.names = FALSE
   )
-  grupo <- if (length(por) > 0) interaction(base[por], drop = TRUE, lex.order = TRUE) else factor(rep(1, nrow(base)))
+  grupo <- if (length(por)) {
+    dplyr::group_indices(dplyr::group_by(base, dplyr::across(dplyr::all_of(por))))
+  } else {
+    rep(1L, nrow(base))
+  }
 
   resultado <- do.call(rbind, lapply(split(base, grupo), .resumir_grupo,
                                      por = por, con_peso = !is.null(var_peso)))
@@ -109,6 +127,8 @@ cobertura <- function(data, por = NULL, var_peso = NULL) {
       estado        = cel$estado[1],
       detalle       = cel$detalle[1],
       n             = nrow(cel),
+      n_sin_peso = sum(cel$.falta),
+      n_peso_invalido = sum(cel$.invalido),
       pct_n         = round(100 * nrow(cel) / total_n, 2),
       poblacion     = if (con_peso) pob else NA_real_,
       pct_poblacion = if (con_peso && total_pob > 0) round(100 * pob / total_pob, 2) else NA_real_,

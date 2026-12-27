@@ -40,35 +40,16 @@ ggplot2::ggsave(
   dpi = 144
 )
 
-validos <- muestra_epen_2024[
-  !is.na(muestra_epen_2024$labor_income_monthly) &
-    !is.na(muestra_epen_2024$weight) &
-    muestra_epen_2024$weight > 0,
-]
-
-llave <- interaction(
-  validos$region_code,
-  ifelse(is.na(validos$division_lima), 0L, validos$division_lima),
-  drop = TRUE
+ingreso_dep <- indicadores(
+  muestra_epen_2024,
+  indicador = "ingreso_promedio",
+  por = c("region_code", "division_lima")
 )
-ingreso_dep <- do.call(
-  rbind,
-  lapply(split(validos, llave), function(datos) {
-    data.frame(
-      region_code = datos$region_code[1],
-      division_lima = datos$division_lima[1],
-      ingreso = stats::weighted.mean(
-        datos$labor_income_monthly,
-        datos$weight,
-        na.rm = TRUE
-      )
-    )
-  })
-)
+stopifnot(nrow(ingreso_dep) == 25L, all(is.finite(ingreso_dep$estimado)))
 
 fig_mapa <- mapa(
   ingreso_dep,
-  var = "ingreso",
+  var = "estimado",
   tipo = "ggplot",
   titulo = "S/ mensuales"
 ) +

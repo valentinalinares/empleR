@@ -13,7 +13,8 @@ cobertura(data, por = NULL, var_peso = NULL)
 la derivada de \code{clasificador}: CO-95 = EPE, CNO 2015 = EPEN) y el año.}
 
 \item{var_peso}{Factor de expansión. Si es \code{NULL} se detecta (\code{weight},
-\code{FAC300_ANUAL}, \code{FACTOR07}, \code{FACTOR}, \code{fexp}); si no existe, solo se
+\code{FAC300_ANUAL}, \code{FAC_T300}, \code{FACTOR07}, \code{FACTOR}, \code{fexp}). Si hay varios,
+elige el que corresponde al periodo. Sin factor solo se
 reportan observaciones. En la EPE (\code{fa_def19}, \code{fa_def21}) el factor
 depende del periodo y hay que indicarlo.}
 }
@@ -29,7 +30,10 @@ para \code{"sin_homologacion"}, \code{multiples_destinos},
 \code{formato_invalido}. En los demás casos, \code{NA}.}
 \item{n, pct_n}{Observaciones y porcentaje dentro del grupo.}
 \item{poblacion, pct_poblacion}{Población expandida y porcentaje dentro
-del grupo (\code{NA} si no hay factor de expansión).}
+del grupo. El porcentaje queda en \code{NA} sin un denominador positivo.}
+\item{n_sin_peso, n_peso_invalido}{Filas con peso ausente o no válido.
+Solo suman población los pesos positivos y finitos. Sin columna de
+peso, los dos conteos y la población quedan en \code{NA}.}
 }
 }
 \description{

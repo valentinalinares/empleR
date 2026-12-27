@@ -2,7 +2,7 @@
 % Please edit documentation in R/indicadores.R
 \name{resumen_nacional}
 \alias{resumen_nacional}
-\title{Consultar indicadores nacionales precalculados (EPEN/ENAHO)}
+\title{Consultar indicadores precalculados (EPEN/ENAHO)}
 \usage{
 resumen_nacional(fuente = "todas", year = NULL, variante = NULL)
 }
@@ -11,23 +11,27 @@ resumen_nacional(fuente = "todas", year = NULL, variante = NULL)
 
 \item{year}{Filtrar por año. \code{NULL} devuelve todos los años.}
 
-\item{variante}{Filtrar por variante. \code{NULL} devuelve todas las variantes.}
+\item{variante}{Con \code{NULL} devuelve las series nacionales de EPEN
+(\code{"departamentos_anual"}) y ENAHO (\code{"anual"}) según la fuente elegida.
+Usa \code{"lima_movil"} para Lima Metropolitana (EPEN).}
 }
 \value{
 Un \code{data.frame} con columnas:
-\code{source}, \code{survey_variant}, \code{year}, \code{period_label},
+\code{source}, \code{survey_variant}, \code{ambito}, \code{year}, \code{period_label},
 \code{activity_rate_pet}, \code{employment_rate_pet}, \code{unemployment_rate_pea},
 \code{income_monthly_weighted_mean}, \code{hours_week_weighted_mean}, y más.
 }
 \description{
-Devuelve indicadores del mercado laboral a nivel nacional ya calculados
-para todos los periodos disponibles. Incluye tasas de desempleo, actividad
+Por defecto devuelve las series anuales nacionales. Para consultar los
+trimestres móviles de Lima Metropolitana, usa \code{variante = "lima_movil"}.
+Incluye tasas de desempleo, actividad
 y empleo. Las tasas de actividad y empleo usan como denominador la población
 en edad de trabajar (PET); la de desempleo usa la población económicamente
 activa (PEA), formada por ocupados y desocupados.
 }
 \examples{
-# Ver indicadores EPEN
+# Comparar las consultas por ámbito
+resumen_nacional("EPEN", year = 2024, variante = "lima_movil")
 resumen_nacional(fuente = "EPEN")
 
 # Tasa de desempleo EPEN departamentos por año
