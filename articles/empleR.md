@@ -85,10 +85,6 @@ ingreso_dep <- indicadores(
 # 4. Visualizar los 25 ámbitos departamentales oficiales de la EPEN
 mapa(ingreso_dep, var = "estimado",
      titulo = "Ingreso laboral promedio: ejemplo con datos sintéticos")
-#> Warning: 23 ambitos sin dato para 'estimado': "AMAZONAS", "ANCASH", "APURIMAC",
-#> "AREQUIPA", "AYACUCHO", "CAJAMARCA", "CUSCO", "HUANCAVELICA", "HUANUCO", "ICA",
-#> "JUNIN", "LA LIBERTAD", "LAMBAYEQUE", "LORETO", "MADRE DE DIOS", "MOQUEGUA",
-#> "PASCO", "PIURA", …, "TUMBES", and "UCAYALI".
 ```
 
 `descargar(year = 2024)` devuelve el módulo 76 con los nombres
@@ -109,20 +105,20 @@ calculadas con las bases completas, usa
 ``` r
 
 resumen_nacional("EPEN", variante = "departamentos_anual")
-#> # A tibble: 4 × 18
+#> # A tibble: 4 × 19
 #>   source survey_variant       year period_label    pet_population pea_population
 #>   <chr>  <chr>               <dbl> <chr>                    <dbl>          <dbl>
 #> 1 EPEN   departamentos_anual  2022 Anual - (Ene-D…      25481684.      18184319.
 #> 2 EPEN   departamentos_anual  2023 Anual - (Ene-D…      25910035.      18157195.
 #> 3 EPEN   departamentos_anual  2024 Anual - (Ene-D…      26276644.      18344229.
 #> 4 EPEN   departamentos_anual  2025 Anual - (Ene-D…      26601316.      18477203.
-#> # ℹ 12 more variables: occupied_population <dbl>,
+#> # ℹ 13 more variables: occupied_population <dbl>,
 #> #   unemployed_open_population <dbl>, hidden_unemployment_population <dbl>,
 #> #   inactive_population <dbl>, activity_rate_pet <dbl>,
 #> #   employment_rate_pet <dbl>, unemployment_rate_pea <dbl>,
 #> #   income_monthly_weighted_mean <dbl>, hours_week_weighted_mean <dbl>,
 #> #   women_share_weighted <dbl>, rural_share_weighted <dbl>,
-#> #   occupation_count <dbl>
+#> #   occupation_count <dbl>, ambito <chr>
 ```
 
 Con el operador pipe, el flujo reproducible sobre la muestra incluida se
@@ -144,15 +140,21 @@ muestra_epen_2024 |>
 #> 1       A ingreso_promedio 1901.539        849          791         37
 #> 2       N ingreso_promedio 1883.667       1004          938         40
 #> 3       S ingreso_promedio 2128.156          5            5          0
+#> 4    <NA> ingreso_promedio 2016.333        142          138          3
 #>   n_peso_invalido n_sin_indicador n_indicador_invalido n_fuera_definicion
 #> 1               0               0                    0                 23
 #> 2               0               0                    0                 27
 #> 3               0               0                    0                  0
+#> 4               0               0                    0                  1
 #>   poblacion_representada
 #> 1             42029.1207
 #> 2             48515.3103
 #> 3               199.5049
+#> 4              7340.9363
 ```
+
+La fila `NA` reúne los casos sin tipo predominante. En esta muestra son
+empates y conservan su puntaje de exposición.
 
 ## La ruptura de clasificadores EPE/EPEN
 

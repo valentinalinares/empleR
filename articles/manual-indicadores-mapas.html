@@ -188,6 +188,15 @@ observaciones que entraron al cálculo. Si usas <code>por</code>,
 conserva además las columnas que identifican cada grupo.
 <code>error_std</code> aparece solo cuando usas
 <code>incluir_inferencia = TRUE</code>.</p>
+<p>Si falta una clave de agrupación, la fila aparece bajo
+<code>NA</code>. Un grupo sin casos válidos conserva su conteo, con
+<code>n_estimacion = 0</code> y <code>estimado = NA</code>. Si no queda
+ningún caso válido en toda la consulta, la función se detiene.</p>
+<p>Para calcular errores estándar, la identificación automática requiere
+muestra, región y conglomerado completos. Si tu base ya tiene una clave
+única de UPM verificada, indica su nombre en <code>var_psu</code>. No
+uses un número de conglomerado que pueda repetirse entre regiones o
+muestras.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ingreso_sexo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/indicadores.html">indicadores</a></span><span class="op">(</span></span>
 <span>  <span class="va">muestra_epen_2024</span>,</span>
@@ -217,8 +226,8 @@ conserva además las columnas que identifican cada grupo.
 <span><span class="co">#&gt; Warning: 80 filas no participan por peso ausente o invalido.</span></span>
 <span><span class="co">#&gt;      sex is_rural      indicador estimado n_universo n_estimacion n_sin_peso</span></span>
 <span><span class="co">#&gt; 1 Hombre        0 horas_promedio 43.98902        668          640         28</span></span>
-<span><span class="co">#&gt; 2  Mujer        0 horas_promedio 43.60049        668          641         27</span></span>
-<span><span class="co">#&gt; 3 Hombre        1 horas_promedio 44.58943        332          320         12</span></span>
+<span><span class="co">#&gt; 2 Hombre        1 horas_promedio 44.58943        332          320         12</span></span>
+<span><span class="co">#&gt; 3  Mujer        0 horas_promedio 43.60049        668          641         27</span></span>
 <span><span class="co">#&gt; 4  Mujer        1 horas_promedio 44.79871        332          319         13</span></span>
 <span><span class="co">#&gt;   n_peso_invalido n_sin_indicador n_indicador_invalido n_fuera_definicion</span></span>
 <span><span class="co">#&gt; 1               0               0                    0                  0</span></span>
@@ -227,8 +236,8 @@ conserva además las columnas que identifican cada grupo.
 <span><span class="co">#&gt; 4               0               0                    0                  0</span></span>
 <span><span class="co">#&gt;   poblacion_representada</span></span>
 <span><span class="co">#&gt; 1               34136.78</span></span>
-<span><span class="co">#&gt; 2               34200.17</span></span>
-<span><span class="co">#&gt; 3               15654.51</span></span>
+<span><span class="co">#&gt; 2               15654.51</span></span>
+<span><span class="co">#&gt; 3               34200.17</span></span>
 <span><span class="co">#&gt; 4               16505.07</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -302,9 +311,11 @@ ocupados, desocupados e inactivos, además de ingresos y horas.</p>
 <div class="section level3">
 <h3 id="qué-recibe-y-qué-devuelve">Qué recibe y qué devuelve<a class="anchor" aria-label="anchor" href="#qu%C3%A9-recibe-y-qu%C3%A9-devuelve"></a>
 </h3>
-<p>Puedes filtrar por fuente, año y variante. La función devuelve las
-filas del conjunto de datos interno <code>indicadores_epen</code> que
-cumplen esos criterios.</p>
+<p>Sin especificar la variante, obtienes las series anuales nacionales.
+Para consultar los trimestres móviles de Lima Metropolitana, usa
+<code>resumen_nacional("EPEN", variante = "lima_movil")</code>. Revisa
+las columnas <code>ambito</code> y <code>period_label</code> antes de
+comparar dos resultados.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tasas_2024</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/resumen_nacional.html">resumen_nacional</a></span><span class="op">(</span></span>
 <span>  fuente <span class="op">=</span> <span class="st">"EPEN"</span>,</span>
@@ -411,6 +422,9 @@ ningún polígono y de ámbitos sin dato.</li>
 <div class="section level3">
 <h3 id="ejemplo-de-aplicación">Ejemplo de aplicación<a class="anchor" aria-label="anchor" href="#ejemplo-de-aplicaci%C3%B3n"></a>
 </h3>
+<p>Fuera del código 15, <code>division_lima</code> queda en
+<code>NA</code> porque no corresponde. Conserva esas filas para que el
+mapa incluya los 25 ámbitos.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ingreso_dep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/indicadores.html">indicadores</a></span><span class="op">(</span></span>
 <span>  <span class="va">muestra_epen_2024</span>,</span>
@@ -426,11 +440,7 @@ ningún polígono y de ámbitos sin dato.</li>
 <span>  var <span class="op">=</span> <span class="st">"estimado"</span>,</span>
 <span>  tipo <span class="op">=</span> <span class="st">"ggplot"</span>,</span>
 <span>  titulo <span class="op">=</span> <span class="st">"Ingreso promedio: ejemplo con la muestra incluida"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: 23 ambitos sin dato para 'estimado': <span style="color: #0000BB;">"AMAZONAS"</span>, <span style="color: #0000BB;">"ANCASH"</span>, <span style="color: #0000BB;">"APURIMAC"</span>,</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">"AREQUIPA"</span>, <span style="color: #0000BB;">"AYACUCHO"</span>, <span style="color: #0000BB;">"CAJAMARCA"</span>, <span style="color: #0000BB;">"CUSCO"</span>, <span style="color: #0000BB;">"HUANCAVELICA"</span>, <span style="color: #0000BB;">"HUANUCO"</span>, <span style="color: #0000BB;">"ICA"</span>,</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">"JUNIN"</span>, <span style="color: #0000BB;">"LA LIBERTAD"</span>, <span style="color: #0000BB;">"LAMBAYEQUE"</span>, <span style="color: #0000BB;">"LORETO"</span>, <span style="color: #0000BB;">"MADRE DE DIOS"</span>, <span style="color: #0000BB;">"MOQUEGUA"</span>,</span></span>
-<span><span class="co">#&gt; <span style="color: #0000BB;">"PASCO"</span>, <span style="color: #0000BB;">"PIURA"</span>, …, <span style="color: #0000BB;">"TUMBES"</span>, and <span style="color: #0000BB;">"UCAYALI"</span>.</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
 <p><img src="manual-indicadores-mapas_files/figure-html/mapa-1.png" class="r-plt" alt="" width="672"></p>
 <p>La tabla conserva las dos partes de la clave territorial. En los 23
 ámbitos ordinarios, <code>division_lima</code> queda ausente. En el

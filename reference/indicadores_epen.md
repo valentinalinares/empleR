@@ -1,4 +1,4 @@
-# Indicadores nacionales precalculados del mercado laboral (EPEN/ENAHO)
+# Indicadores precalculados del mercado laboral (EPEN/ENAHO)
 
 Tasas e indicadores laborales calculados en el proyecto a partir de las
 bases completas del INEI. La actividad y el empleo se expresan sobre la
@@ -22,7 +22,7 @@ Un `data.frame` con columnas principales:
 
 - survey_variant:
 
-  Variante de la encuesta.
+  Serie anual nacional o trimestre móvil de Lima Metropolitana.
 
 - year:
 

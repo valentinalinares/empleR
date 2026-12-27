@@ -16,7 +16,7 @@
 - [`indicadores()`](https://valentinalinares.github.io/empleR/reference/indicadores.md)
   : Calcular ingresos y horas de trabajo ponderados
 - [`resumen_nacional()`](https://valentinalinares.github.io/empleR/reference/resumen_nacional.md)
-  : Consultar indicadores nacionales precalculados (EPEN/ENAHO)
+  : Consultar indicadores precalculados (EPEN/ENAHO)
 - [`ia_exposicion()`](https://valentinalinares.github.io/empleR/reference/ia_exposicion.md)
   : Cruzar ocupaciones con el índice de exposición a inteligencia
   artificial
@@ -45,8 +45,7 @@
 - [`catalogo_fuentes`](https://valentinalinares.github.io/empleR/reference/catalogo_fuentes.md)
   : Catálogo de fuentes de datos disponibles
 - [`indicadores_epen`](https://valentinalinares.github.io/empleR/reference/indicadores_epen.md)
-  : Indicadores nacionales precalculados del mercado laboral
-  (EPEN/ENAHO)
+  : Indicadores precalculados del mercado laboral (EPEN/ENAHO)
 - [`url_catalog_epen`](https://valentinalinares.github.io/empleR/reference/url_catalog_epen.md)
   : Catálogo de URLs de descarga EPEN (INEI)
 - [`shapes_departamentos`](https://valentinalinares.github.io/empleR/reference/shapes_departamentos.md)

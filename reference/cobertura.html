@@ -82,7 +82,8 @@ la derivada de <code>clasificador</code>: CO-95 = EPE, CNO 2015 = EPEN) y el añ
 
 <dt id="arg-var-peso">var_peso<a class="anchor" aria-label="anchor" href="#arg-var-peso"></a></dt>
 <dd><p>Factor de expansión. Si es <code>NULL</code> se detecta (<code>weight</code>,
-<code>FAC300_ANUAL</code>, <code>FACTOR07</code>, <code>FACTOR</code>, <code>fexp</code>); si no existe, solo se
+<code>FAC300_ANUAL</code>, <code>FAC_T300</code>, <code>FACTOR07</code>, <code>FACTOR</code>, <code>fexp</code>). Si hay varios,
+elige el que corresponde al periodo. Sin factor solo se
 reportan observaciones. En la EPE (<code>fa_def19</code>, <code>fa_def21</code>) el factor
 depende del periodo y hay que indicarlo.</p></dd>
 
@@ -105,7 +106,12 @@ para <code>"sin_homologacion"</code>, <code>multiples_destinos</code>,
 
 <dt>poblacion, pct_poblacion</dt>
 <dd><p>Población expandida y porcentaje dentro
-del grupo (<code>NA</code> si no hay factor de expansión).</p></dd>
+del grupo. El porcentaje queda en <code>NA</code> sin un denominador positivo.</p></dd>
+
+<dt>n_sin_peso, n_peso_invalido</dt>
+<dd><p>Filas con peso ausente o no válido.
+Solo suman población los pesos positivos y finitos. Sin columna de
+peso, los dos conteos y la población quedan en <code>NA</code>.</p></dd>
 
 
 </dl></div>
@@ -117,9 +123,11 @@ del grupo (<code>NA</code> si no hay factor de expansión).</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Filas con score de IA: 2000 (100%).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Resumen por encuesta y ano: `cobertura()`.</span>
 <span class="r-in"><span><span class="fu">cobertura</span><span class="op">(</span><span class="va">muestra</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>80 fila(s) con <span style="color: #00BB00;">weight</span> NA no suman poblacion.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   source year    estado detalle    n pct_n poblacion pct_poblacion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   EPEN 2024 con_score    &lt;NA&gt; 2000   100  100496.5           100</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>80 fila(s) con peso ausente o invalido no suman poblacion.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   source year    estado detalle    n n_sin_peso n_peso_invalido pct_n poblacion</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   EPEN 2024 con_score    &lt;NA&gt; 2000         80               0   100  100496.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   pct_poblacion</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1           100</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

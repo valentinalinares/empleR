@@ -48,8 +48,10 @@ indicadores(
 - por:
 
   Variable(s) de agrupación: `"sex"`, `"region_code"`,
-  `"education_code"`, `"institutional_sector_code"`, etc. `NULL` =
-  nacional.
+  `"education_code"`, `"institutional_sector_code"`, etc. Con `NULL`
+  resume la base recibida. Una clave ausente forma un grupo con etiqueta
+  `NA`. Si un grupo no tiene casos válidos, se conservan sus conteos y
+  su estimación queda en `NA`.
 
 - var_strata:
 
@@ -60,11 +62,12 @@ indicadores(
 
   Nombre de la unidad primaria de muestreo (UPM). Detecta
   automáticamente `cluster_id` (datos procesados) o
-  `CONGLOMERADO`/`CONGLOME` (datos crudos INEI). Si se detecta y la base
-  trae también la muestra (`sample_id` o `MUESTRA`) y la región
-  (`region_code` o `CCDD`), la UPM se forma con las tres: los números de
-  conglomerado se repiten entre departamentos y muestras, así que el
-  conglomerado solo no identifica una UPM.
+  `CONGLOMERADO`/`CONGLOME` (datos crudos INEI). La detección automática
+  exige que la muestra (`sample_id` o `MUESTRA`) y la región
+  (`region_code`, `CCDD` o `REGION`) estén completas. Se combinan las
+  tres columnas porque los números de conglomerado se repiten entre
+  departamentos y muestras. Si ya tienes una clave completa, indícala en
+  `var_psu`.
 
 - var_peso:
 
@@ -176,8 +179,7 @@ INEI. Perú: Indicadores del Mercado Laboral a nivel departamental,
 para indicadores precalculados (incluyendo tasas de desempleo y
 actividad).
 [indicadores_epen](https://valentinalinares.github.io/empleR/reference/indicadores_epen.md)
-para el conjunto de datos interno con indicadores nacionales
-precalculados.
+para el conjunto de datos interno con indicadores precalculados.
 
 ## Examples
 

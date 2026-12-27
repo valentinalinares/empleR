@@ -302,11 +302,22 @@ resultados.</p>
 observaciones como la población representada por sus pesos. Así permite
 distinguir un problema pequeño en la muestra de uno importante en
 términos poblacionales.</p>
+<p>Si hay varios factores de expansión, especifica <code>var_peso</code>
+según el periodo de la encuesta. Por ejemplo, para la EPEN anual usa
+<code>"FAC300_ANUAL"</code> y para Lima en octubre a diciembre de 2024,
+<code>"fa_ond24"</code>. Comprueba el nombre en el diccionario de cada
+entrega. Los pesos ausentes, no finitos o no positivos no suman
+población. Las personas siguen en <code>n</code>, incluso si falta su
+clave de agrupación. Revisa <code>n_sin_peso</code> y
+<code>n_peso_invalido</code>. Sin pesos válidos en el grupo, su
+porcentaje poblacional queda en <code>NA</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/cobertura.html">cobertura</a></span><span class="op">(</span><span class="va">con_ia</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: 80 fila(s) con <span style="color: #00BB00;">weight</span> NA no suman poblacion.</span></span>
-<span><span class="co">#&gt;   source year    estado detalle    n pct_n poblacion pct_poblacion</span></span>
-<span><span class="co">#&gt; 1   EPEN 2024 con_score    &lt;NA&gt; 2000   100  100496.5           100</span></span></code></pre></div>
+<span><span class="co">#&gt; Warning: 80 fila(s) con peso ausente o invalido no suman poblacion.</span></span>
+<span><span class="co">#&gt;   source year    estado detalle    n n_sin_peso n_peso_invalido pct_n poblacion</span></span>
+<span><span class="co">#&gt; 1   EPEN 2024 con_score    &lt;NA&gt; 2000         80               0   100  100496.5</span></span>
+<span><span class="co">#&gt;   pct_poblacion</span></span>
+<span><span class="co">#&gt; 1           100</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="cómo-aplicar-el-resultado">Cómo aplicar el resultado<a class="anchor" aria-label="anchor" href="#c%C3%B3mo-aplicar-el-resultado"></a>

@@ -103,7 +103,9 @@ todas las ocupaciones.</p></li>
 
 <dt id="arg-por">por<a class="anchor" aria-label="anchor" href="#arg-por"></a></dt>
 <dd><p>Variable(s) de agrupación: <code>"sex"</code>, <code>"region_code"</code>,
-<code>"education_code"</code>, <code>"institutional_sector_code"</code>, etc. <code>NULL</code> = nacional.</p></dd>
+<code>"education_code"</code>, <code>"institutional_sector_code"</code>, etc. Con <code>NULL</code> resume la base recibida.
+Una clave ausente forma un grupo con etiqueta <code>NA</code>. Si un grupo no tiene
+casos válidos, se conservan sus conteos y su estimación queda en <code>NA</code>.</p></dd>
 
 
 <dt id="arg-var-strata">var_strata<a class="anchor" aria-label="anchor" href="#arg-var-strata"></a></dt>
@@ -114,10 +116,10 @@ todas las ocupaciones.</p></li>
 <dt id="arg-var-psu">var_psu<a class="anchor" aria-label="anchor" href="#arg-var-psu"></a></dt>
 <dd><p>Nombre de la unidad primaria de muestreo (UPM). Detecta automáticamente
 <code>cluster_id</code> (datos procesados) o <code>CONGLOMERADO</code>/<code>CONGLOME</code> (datos crudos
-INEI). Si se detecta y la base trae también la muestra (<code>sample_id</code> o
-<code>MUESTRA</code>) y la región (<code>region_code</code> o <code>CCDD</code>), la UPM se forma con las
-tres: los números de conglomerado se repiten entre departamentos y
-muestras, así que el conglomerado solo no identifica una UPM.</p></dd>
+INEI). La detección automática exige que la muestra (<code>sample_id</code> o
+<code>MUESTRA</code>) y la región (<code>region_code</code>, <code>CCDD</code> o <code>REGION</code>) estén completas. Se combinan las
+tres columnas porque los números de conglomerado se repiten entre departamentos y
+muestras. Si ya tienes una clave completa, indícala en <code>var_psu</code>.</p></dd>
 
 
 <dt id="arg-var-peso">var_peso<a class="anchor" aria-label="anchor" href="#arg-var-peso"></a></dt>
@@ -219,7 +221,7 @@ documentada sin estrato explícito se puede usar <code>var_strata = NA</code>.</
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="resumen_nacional.html">resumen_nacional()</a></code> para indicadores precalculados (incluyendo
 tasas de desempleo y actividad). <a href="indicadores_epen.html">indicadores_epen</a> para el conjunto de datos
-interno con indicadores nacionales precalculados.</p></div>
+interno con indicadores precalculados.</p></div>
     </div>
 
     <div class="section level2">

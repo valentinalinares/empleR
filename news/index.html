@@ -51,6 +51,15 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="empler-010">empleR 0.1.0<a class="anchor" aria-label="anchor" href="#empler-010"></a></h2>
 <div class="section level3">
+<h3 id="cambios-en-los-resultados-0-1-0">Cambios en los resultados<a class="anchor" aria-label="anchor" href="#cambios-en-los-resultados-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/resumen_nacional.html">resumen_nacional()</a></code> devuelve por defecto solo las series nacionales. Para recuperar los trimestres de Lima Metropolitana, usa <code>resumen_nacional("EPEN", variante = "lima_movil")</code>. La columna <code>ambito</code> distingue las dos coberturas.</li>
+<li>
+<code><a href="../reference/indicadores.html">indicadores()</a></code> conserva las claves ausentes y los grupos sin casos estimables. La inferencia automática exige una UPM completa.</li>
+<li>
+<code><a href="../reference/cobertura.html">cobertura()</a></code> conserva las agrupaciones con valores ausentes y distingue pesos faltantes e inválidos. Si detecta varios factores, pide elegir uno.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="documentación-0-1-0">Documentación<a class="anchor" aria-label="anchor" href="#documentaci%C3%B3n-0-1-0"></a></h3>
 <ul><li>Se revisó la redacción del README, el manual y las ayudas para explicar con el mismo criterio el alcance de las funciones, las correspondencias ocupacionales y la inferencia experimental. Se aclararon los denominadores de las tasas y el origen sintético de los datos de ejemplo.</li>
 <li>La introducción ahora ejecuta los ejemplos que usan datos incluidos en el paquete. El mapa de exposición utiliza la muestra sintética y considera solo registros con puntaje y factor de expansión válidos.</li>

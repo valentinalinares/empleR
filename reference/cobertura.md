@@ -29,7 +29,8 @@ cobertura(data, por = NULL, var_peso = NULL)
 - var_peso:
 
   Factor de expansión. Si es `NULL` se detecta (`weight`,
-  `FAC300_ANUAL`, `FACTOR07`, `FACTOR`, `fexp`); si no existe, solo se
+  `FAC300_ANUAL`, `FAC_T300`, `FACTOR07`, `FACTOR`, `fexp`). Si hay
+  varios, elige el que corresponde al periodo. Sin factor solo se
   reportan observaciones. En la EPE (`fa_def19`, `fa_def21`) el factor
   depende del periodo y hay que indicarlo.
 
@@ -57,8 +58,14 @@ Un `data.frame` con una fila por grupo, estado y detalle:
 
 - poblacion, pct_poblacion:
 
-  Población expandida y porcentaje dentro del grupo (`NA` si no hay
-  factor de expansión).
+  Población expandida y porcentaje dentro del grupo. El porcentaje queda
+  en `NA` sin un denominador positivo.
+
+- n_sin_peso, n_peso_invalido:
+
+  Filas con peso ausente o no válido. Solo suman población los pesos
+  positivos y finitos. Sin columna de peso, los dos conteos y la
+  población quedan en `NA`.
 
 ## Examples
 
@@ -68,7 +75,9 @@ muestra <- suppressWarnings(ia_exposicion(cno(muestra_epen_2024)))
 #> ℹ Filas con score de IA: 2000 (100%).
 #> ℹ Resumen por encuesta y ano: `cobertura()`.
 cobertura(muestra)
-#> Warning: 80 fila(s) con weight NA no suman poblacion.
-#>   source year    estado detalle    n pct_n poblacion pct_poblacion
-#> 1   EPEN 2024 con_score    <NA> 2000   100  100496.5           100
+#> Warning: 80 fila(s) con peso ausente o invalido no suman poblacion.
+#>   source year    estado detalle    n n_sin_peso n_peso_invalido pct_n poblacion
+#> 1   EPEN 2024 con_score    <NA> 2000         80               0   100  100496.5
+#>   pct_poblacion
+#> 1           100
 ```

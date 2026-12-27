@@ -64,6 +64,16 @@ cálculo. Si usas `por`, conserva además las columnas que identifican
 cada grupo. `error_std` aparece solo cuando usas
 `incluir_inferencia = TRUE`.
 
+Si falta una clave de agrupación, la fila aparece bajo `NA`. Un grupo
+sin casos válidos conserva su conteo, con `n_estimacion = 0` y
+`estimado = NA`. Si no queda ningún caso válido en toda la consulta, la
+función se detiene.
+
+Para calcular errores estándar, la identificación automática requiere
+muestra, región y conglomerado completos. Si tu base ya tiene una clave
+única de UPM verificada, indica su nombre en `var_psu`. No uses un
+número de conglomerado que pueda repetirse entre regiones o muestras.
+
 ``` r
 
 ingreso_sexo <- indicadores(
@@ -98,8 +108,8 @@ indicadores(
 #> Warning: 80 filas no participan por peso ausente o invalido.
 #>      sex is_rural      indicador estimado n_universo n_estimacion n_sin_peso
 #> 1 Hombre        0 horas_promedio 43.98902        668          640         28
-#> 2  Mujer        0 horas_promedio 43.60049        668          641         27
-#> 3 Hombre        1 horas_promedio 44.58943        332          320         12
+#> 2 Hombre        1 horas_promedio 44.58943        332          320         12
+#> 3  Mujer        0 horas_promedio 43.60049        668          641         27
 #> 4  Mujer        1 horas_promedio 44.79871        332          319         13
 #>   n_peso_invalido n_sin_indicador n_indicador_invalido n_fuera_definicion
 #> 1               0               0                    0                  0
@@ -108,8 +118,8 @@ indicadores(
 #> 4               0               0                    0                  0
 #>   poblacion_representada
 #> 1               34136.78
-#> 2               34200.17
-#> 3               15654.51
+#> 2               15654.51
+#> 3               34200.17
 #> 4               16505.07
 ```
 
@@ -183,9 +193,10 @@ inactivos, además de ingresos y horas.
 
 ### Qué recibe y qué devuelve
 
-Puedes filtrar por fuente, año y variante. La función devuelve las filas
-del conjunto de datos interno `indicadores_epen` que cumplen esos
-criterios.
+Sin especificar la variante, obtienes las series anuales nacionales.
+Para consultar los trimestres móviles de Lima Metropolitana, usa
+`resumen_nacional("EPEN", variante = "lima_movil")`. Revisa las columnas
+`ambito` y `period_label` antes de comparar dos resultados.
 
 ``` r
 
@@ -252,6 +263,10 @@ calcula el indicador dentro del mapa.
 
 ### Ejemplo de aplicación
 
+Fuera del código 15, `division_lima` queda en `NA` porque no
+corresponde. Conserva esas filas para que el mapa incluya los 25
+ámbitos.
+
 ``` r
 
 ingreso_dep <- indicadores(
@@ -269,10 +284,6 @@ mapa(
   tipo = "ggplot",
   titulo = "Ingreso promedio: ejemplo con la muestra incluida"
 )
-#> Warning: 23 ambitos sin dato para 'estimado': "AMAZONAS", "ANCASH", "APURIMAC",
-#> "AREQUIPA", "AYACUCHO", "CAJAMARCA", "CUSCO", "HUANCAVELICA", "HUANUCO", "ICA",
-#> "JUNIN", "LA LIBERTAD", "LAMBAYEQUE", "LORETO", "MADRE DE DIOS", "MOQUEGUA",
-#> "PASCO", "PIURA", …, "TUMBES", and "UCAYALI".
 ```
 
 ![](manual-indicadores-mapas_files/figure-html/mapa-1.png)

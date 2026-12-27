@@ -175,12 +175,23 @@ observaciones como la población representada por sus pesos. Así permite
 distinguir un problema pequeño en la muestra de uno importante en
 términos poblacionales.
 
+Si hay varios factores de expansión, especifica `var_peso` según el
+periodo de la encuesta. Por ejemplo, para la EPEN anual usa
+`"FAC300_ANUAL"` y para Lima en octubre a diciembre de 2024,
+`"fa_ond24"`. Comprueba el nombre en el diccionario de cada entrega. Los
+pesos ausentes, no finitos o no positivos no suman población. Las
+personas siguen en `n`, incluso si falta su clave de agrupación. Revisa
+`n_sin_peso` y `n_peso_invalido`. Sin pesos válidos en el grupo, su
+porcentaje poblacional queda en `NA`.
+
 ``` r
 
 cobertura(con_ia)
-#> Warning: 80 fila(s) con weight NA no suman poblacion.
-#>   source year    estado detalle    n pct_n poblacion pct_poblacion
-#> 1   EPEN 2024 con_score    <NA> 2000   100  100496.5           100
+#> Warning: 80 fila(s) con peso ausente o invalido no suman poblacion.
+#>   source year    estado detalle    n n_sin_peso n_peso_invalido pct_n poblacion
+#> 1   EPEN 2024 con_score    <NA> 2000         80               0   100  100496.5
+#>   pct_poblacion
+#> 1           100
 ```
 
 ### Cómo aplicar el resultado

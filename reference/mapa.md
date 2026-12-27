@@ -108,8 +108,4 @@ ingreso_dep <- indicadores(
 #> Warning: 80 filas no participan por peso ausente o invalido.
 #> Warning: 48 filas con peso valido no participan por el valor del indicador.
 mapa(ingreso_dep, "estimado", tipo = "ggplot")
-#> Warning: 23 ambitos sin dato para 'estimado': "AMAZONAS", "ANCASH", "APURIMAC",
-#> "AREQUIPA", "AYACUCHO", "CAJAMARCA", "CUSCO", "HUANCAVELICA", "HUANUCO", "ICA",
-#> "JUNIN", "LA LIBERTAD", "LAMBAYEQUE", "LORETO", "MADRE DE DIOS", "MOQUEGUA",
-#> "PASCO", "PIURA", …, "TUMBES", and "UCAYALI".
 ```
