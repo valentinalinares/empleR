@@ -34,6 +34,13 @@ la EPEN.
 pak::pak("valentinalinares/empleR")
 ```
 
+Si usas R 4.1, instala el paquete con el siguiente comando. Así, `ggplot2`
+usará una versión de `S7` compatible con tu versión de R.
+
+```r
+pak::pak(c("S7@0.2.2", "valentinalinares/empleR"))
+```
+
 ## Un primer ejemplo
 
 El paquete trae 2.000 registros completamente sintéticos con la estructura de

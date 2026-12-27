@@ -44,12 +44,14 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      # S7 >= 1.0.0 requiere R >= 4.2. Mantener la misma versión que en el README.
       - name: Install dependencies for minimum R
         if: matrix.config.r == '4.1'
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
           extra-packages: >-
+            S7@0.2.2,
             any::rcmdcheck,
             any::testthat,
             any::digest,
